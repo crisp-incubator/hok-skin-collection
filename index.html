@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0e1020" />
+    <meta name="description" content="本地保存的王者荣耀皮肤心愿单。记录想要的皮肤、优先级和入手状态。" />
+    <title>心愿皮肤册 · 王者荣耀</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="site-header">
+        <a class="brand" href="#wishlist" aria-label="心愿皮肤册首页">
+          <span>心愿皮肤册</span>
+        </a>
+        <nav class="main-nav" aria-label="页面导航"><a href="#wishlist" data-page="wishlist" aria-current="page">我的心愿单</a><a href="#packages" data-page="packages">按系列浏览</a><a href="#heroes" data-page="heroes">按分路与英雄浏览</a><a href="#statistics" data-page="statistics">统计</a></nav>
+        <div class="header-actions">
+          <div class="cover-mode-control"><span>背景</span><label class="cover-switch"><input id="cover-mode" type="checkbox" role="switch" aria-label="使用头像封面" /><span class="cover-switch-track" aria-hidden="true"></span></label><span>头像</span></div>
+          <button class="button button-quiet header-add" type="button" data-action="add">＋ 添加皮肤</button>
+        </div>
+      </header>
+
+      <main id="top">
+        <div id="wishlist-view">
+        <section class="collection" aria-labelledby="collection-title">
+          <div class="section-heading">
+            <div><h1 id="collection-title">我的心愿单 <span id="list-count">0</span></h1></div>
+            <div class="section-actions"><button class="text-button" type="button" id="export-site-button">导出分享页面 ↗</button><button class="text-button" type="button" id="export-button">导出备份 ↗</button><button class="text-button" type="button" id="import-button">导入备份 ↗</button><input id="import-file" type="file" accept="application/json,.json" hidden /></div>
+          </div>
+
+          <div class="toolbar">
+            <label class="search-field"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索英雄或皮肤名称" autocomplete="off" /><span class="search-hint">搜索</span></label>
+            <div class="filter-group" aria-label="筛选皮肤状态">
+              <button class="filter active" type="button" data-filter="all" aria-pressed="true">全部</button>
+              <button class="filter" type="button" data-filter="wishlist" aria-pressed="false">想要</button>
+              <button class="filter" type="button" data-filter="owned" aria-pressed="false">已拥有</button>
+            </div>
+            <label class="select-wrap"><span class="sr-only">按皮肤品质筛选</span><select id="level-filter"><option value="">全部品质</option></select></label>
+            <label class="select-wrap"><span class="sr-only">按心动 Tier 筛选</span><select id="tier-filter"><option value="">全部 Tier</option><option value="0">Tier 0</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option><option value="5">Tier 5</option></select></label>
+            <label class="select-wrap"><span class="sr-only">排序方式</span><select id="sort"><option value="tier">按 Tier 排序</option><option value="newest">最近添加</option><option value="name">按名称排序</option></select></label>
+          </div>
+
+          <div id="list" class="skin-grid" aria-live="polite"></div>
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-art" aria-hidden="true"><span>✦</span></div>
+            <h3 id="empty-title">心动清单，等待第一笔。</h3>
+            <p id="empty-description">从那款一直念念不忘的皮肤开始，建立你的专属心愿单。</p>
+            <button id="empty-add" class="button button-outline" type="button" data-action="add">＋ 添加皮肤</button>
+          </div>
+        </section>
+        </div>
+
+        <section id="packages-view" class="packages-page" aria-labelledby="packages-title" hidden>
+          <div class="packages-intro"><div><h1 id="packages-title">按系列浏览</h1><p>把同一系列的心动皮肤放在一起，一眼看见你的收藏故事。</p></div><div class="package-summary"><strong id="package-count">0</strong><span>个系列</span></div></div>
+          <div id="package-shortcuts"></div>
+          <div id="package-list" class="package-list" aria-live="polite"></div>
+          <div id="packages-empty" class="empty-state" hidden><div class="empty-art" aria-hidden="true"><span>✦</span></div><h2>还没有皮肤可以归类。</h2><p>添加皮肤并填写所属系列，就会出现在这里。</p><button class="button button-outline" type="button" data-action="add">＋ 添加皮肤</button></div>
+        </section>
+
+        <section id="heroes-view" class="packages-page" aria-labelledby="heroes-title" hidden>
+          <div class="packages-intro"><div><h1 id="heroes-title">按分路与英雄浏览</h1><p>英雄按分路归类；同一位英雄可以出现在多个分路。</p></div><div class="package-summary"><strong id="hero-count">0</strong><span>位英雄</span></div></div>
+          <div id="lane-shortcuts"></div>
+          <div id="hero-shortcuts"></div>
+          <div id="hero-list" class="package-list" aria-live="polite"></div>
+          <div id="heroes-empty" class="empty-state" hidden><div class="empty-art" aria-hidden="true"><span>✦</span></div><h2>还没有皮肤可以归类。</h2><p>添加第一款皮肤后，这里会按英雄自动分组。</p><button class="button button-outline" type="button" data-action="add">＋ 添加皮肤</button></div>
+        </section>
+        <section id="statistics-view" class="statistics-page" aria-labelledby="statistics-title" hidden>
+          <div class="statistics-heading"><h1 id="statistics-title">心愿单统计</h1><p>按 Tier、品质、分路、英雄和系列查看已保存的皮肤。</p></div>
+          <div id="statistics-content"></div>
+        </section>
+      </main>
+
+      <footer class="site-footer"><span>✦ 心愿皮肤册</span><span>数据保存在本机 data/wishlist.json · 记得定期导出备份</span></footer>
+    </div>
+
+    <dialog id="skin-dialog" class="skin-dialog" aria-labelledby="dialog-title">
+      <form id="skin-form" novalidate>
+        <div class="dialog-header"><div><h2 id="dialog-title">添加心动皮肤</h2></div><button class="icon-button" type="button" id="close-dialog" aria-label="关闭">×</button></div>
+        <div class="form-body">
+          <div class="url-import"><label class="field"><span>皮肤页面链接</span><input id="skin-url" name="url" type="url" placeholder="https://pvp.qq.com/coming/v2/skins/…" autocomplete="off" /></label><button class="button button-outline" type="button" id="fetch-skin">获取资料</button></div>
+          <p class="field-help">粘贴王者荣耀官网皮肤页，自动填写名称、品质、系列和封面。也可以手动填写。</p>
+          <p id="draft-note" class="draft-note">未提交的内容会自动保存在本机文件中。</p>
+          <div id="cover-preview" class="cover-preview" hidden><img id="preview-image" alt="皮肤封面预览" /><span id="preview-label"></span></div>
+          <div class="field-row"><label class="field"><span>英雄名称 <b>*</b></span><input id="hero-name" name="hero" maxlength="40" placeholder="英雄名称" required autocomplete="off" /></label><label class="field"><span>皮肤名称 <b>*</b></span><input id="skin-name" name="skin" maxlength="60" placeholder="皮肤名称" required autocomplete="off" /></label></div>
+          <fieldset class="lane-field"><legend>英雄分路 <small>可多选，同英雄皮肤共用</small></legend><div id="lane-options" class="lane-options"><label><input type="checkbox" value="对抗路"><span>对抗路</span></label><label><input type="checkbox" value="打野"><span>打野</span></label><label><input type="checkbox" value="中路"><span>中路</span></label><label><input type="checkbox" value="发育路"><span>发育路</span></label><label><input type="checkbox" value="游走"><span>游走</span></label></div></fieldset>
+          <label class="field"><span>皮肤品质 <small>官网等级，可编辑</small></span><input id="skin-level" name="level" maxlength="40" placeholder="例如：传说、史诗" autocomplete="off" /></label>
+          <div id="level-candidates" class="level-candidates" hidden><span>选择品质，也可以直接输入：</span><div id="level-choice-list" class="level-choice-list"></div></div>
+          <div class="collection-fieldset"><div class="collection-fieldset-heading"><span>所属系列 / 联动</span><small>一款皮肤可以属于多个系列</small></div><div id="collection-fields" class="collection-fields"></div><button id="add-collection" class="text-button" type="button">＋ 添加一个系列</button></div>
+          <fieldset class="tier-field"><legend>心动 Tier <b>*</b></legend><p>数字越小，越想拥有。Tier 0 是你的最爱。</p><div id="tier-options" class="tier-options"></div></fieldset>
+          <fieldset class="status-field"><legend>目前状态</legend><div class="status-options"><label><input type="radio" name="status" value="wishlist" checked /><span>♡ 还想要</span></label><label><input type="radio" name="status" value="owned" /><span>✓ 已拥有</span></label></div></fieldset>
+          <label class="field"><span>心动备注 <small>可选</small></span><textarea id="skin-notes" name="notes" maxlength="300" rows="3" placeholder="为什么喜欢它？或记录获取计划…"></textarea></label>
+          <p id="form-error" class="form-error" role="alert" hidden></p>
+        </div>
+        <div class="dialog-footer"><button class="button button-plain discard-draft" type="button" id="discard-draft" hidden>清空草稿</button><button class="button button-plain" type="button" id="cancel-dialog">取消</button><button class="button button-primary" type="submit" id="submit-button">加入心愿单 ↗</button></div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

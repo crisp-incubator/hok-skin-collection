@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1020">
+  <title>心愿皮肤册 · 只读分享</title>
+  <style>__INLINE_STYLE__</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <a class="brand" href="#wishlist" aria-label="心愿皮肤册首页">心愿皮肤册</a>
+      <nav class="main-nav" aria-label="页面导航"><a href="#wishlist" data-page="wishlist" aria-current="page">我的心愿单</a><a href="#packages" data-page="packages">按系列浏览</a><a href="#heroes" data-page="heroes">按分路与英雄浏览</a><a href="#statistics" data-page="statistics">统计</a></nav>
+      <div class="header-actions"><div class="cover-mode-control"><span>背景</span><label class="cover-switch"><input id="cover-mode" type="checkbox" role="switch" aria-label="使用头像封面"><span class="cover-switch-track" aria-hidden="true"></span></label><span>头像</span></div></div>
+    </header>
+    <main id="top">
+      <div id="wishlist-view">
+        <section class="collection" aria-labelledby="collection-title">
+          <div class="section-heading"><div><h1 id="collection-title">我的心愿单 <span id="list-count">0</span></h1></div></div>
+          <div class="toolbar">
+            <label class="search-field"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索英雄或皮肤名称" autocomplete="off"><span class="search-hint">搜索</span></label>
+            <div class="filter-group" aria-label="筛选皮肤状态"><button class="filter active" type="button" data-filter="all" aria-pressed="true">全部</button><button class="filter" type="button" data-filter="wishlist" aria-pressed="false">想要</button><button class="filter" type="button" data-filter="owned" aria-pressed="false">已拥有</button></div>
+            <label class="select-wrap"><span class="sr-only">按皮肤品质筛选</span><select id="level-filter"><option value="">全部品质</option></select></label>
+            <label class="select-wrap"><span class="sr-only">按心动 Tier 筛选</span><select id="tier-filter"><option value="">全部 Tier</option><option value="0">Tier 0</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option><option value="5">Tier 5</option></select></label>
+            <label class="select-wrap"><span class="sr-only">排序方式</span><select id="sort"><option value="tier">按 Tier 排序</option><option value="newest">最近添加</option><option value="name">按名称排序</option></select></label>
+          </div>
+          <div id="list" class="skin-grid" aria-live="polite"></div>
+          <div id="empty-state" class="empty-state" hidden><div class="empty-art" aria-hidden="true"><span>✦</span></div><h2>没有找到符合条件的皮肤。</h2><p>换个关键词或筛选条件试试。</p></div>
+        </section>
+      </div>
+      <section id="packages-view" class="packages-page" aria-labelledby="packages-title" hidden>
+        <div class="packages-intro"><div><h1 id="packages-title">按系列浏览</h1><p>把同一系列的心动皮肤放在一起。</p></div><div class="package-summary"><strong id="package-count">0</strong><span>个系列</span></div></div>
+        <div id="package-shortcuts"></div>
+        <div id="package-list" class="package-list"></div>
+      </section>
+      <section id="heroes-view" class="packages-page" aria-labelledby="heroes-title" hidden>
+        <div class="packages-intro"><div><h1 id="heroes-title">按分路与英雄浏览</h1><p>英雄按分路归类；同一位英雄可以出现在多个分路。</p></div><div class="package-summary"><strong id="hero-count">0</strong><span>位英雄</span></div></div>
+        <div id="lane-shortcuts"></div>
+        <div id="hero-shortcuts"></div>
+        <div id="hero-list" class="package-list"></div>
+      </section>
+      <section id="statistics-view" class="statistics-page" aria-labelledby="statistics-title" hidden>
+        <div class="statistics-heading"><h1 id="statistics-title">心愿单统计</h1><p>按 Tier、品质、分路、英雄和系列查看已保存的皮肤。</p></div>
+        <div id="statistics-content"></div>
+      </section>
+    </main>
+    <footer class="site-footer"><span>✦ 心愿皮肤册</span><span>只读分享版 · 皮肤资料在此文件中，封面图片需要联网加载</span></footer>
+  </div>
+  <script type="application/json" id="wishlist-data">__INLINE_DATA__</script>
+  <script>__INLINE_SCRIPT__</script>
+</body>
+</html>
