@@ -27,7 +27,7 @@
         <section class="collection" aria-labelledby="collection-title">
           <div class="section-heading">
             <div><h1 id="collection-title">我的心愿单 <span id="list-count">0</span></h1></div>
-            <div class="section-actions"><button class="text-button" type="button" id="export-site-button">导出分享页面 ↗</button><button class="text-button" type="button" id="export-button">导出备份 ↗</button><button class="text-button" type="button" id="import-button">导入备份 ↗</button><input id="import-file" type="file" accept="application/json,.json" hidden /></div>
+            <div class="section-actions"><button class="text-button" type="button" id="export-image-button">导出图片 ↗</button><button class="text-button" type="button" id="export-site-button">导出分享页面 ↗</button><button class="text-button" type="button" id="export-button">导出备份 ↗</button><button class="text-button" type="button" id="import-button">导入备份 ↗</button><input id="import-file" type="file" accept="application/json,.json" hidden /></div>
           </div>
 
           <div class="toolbar">
@@ -37,10 +37,12 @@
               <button class="filter" type="button" data-filter="wishlist" aria-pressed="false">想要</button>
               <button class="filter" type="button" data-filter="owned" aria-pressed="false">已拥有</button>
             </div>
-            <label class="select-wrap"><span class="sr-only">按皮肤品质筛选</span><select id="level-filter"><option value="">全部品质</option></select></label>
-            <label class="select-wrap"><span class="sr-only">按心动 Tier 筛选</span><select id="tier-filter"><option value="">全部 Tier</option><option value="0">Tier 0</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option><option value="5">Tier 5</option></select></label>
+            <details id="level-filter" class="multi-filter"><summary>全部品质</summary><div class="multi-filter-menu"></div></details>
+            <details id="tier-filter" class="multi-filter"><summary>全部 Tier</summary><div class="multi-filter-menu"></div></details>
             <label class="select-wrap"><span class="sr-only">排序方式</span><select id="sort"><option value="tier">按 Tier 排序</option><option value="newest">最近添加</option><option value="name">按名称排序</option></select></label>
           </div>
+
+          <div id="selection-bar" class="selection-bar" hidden><span id="selection-count">已选 0 款</span><button id="clear-selection" class="text-button" type="button">清空选择</button></div>
 
           <div id="list" class="skin-grid" aria-live="polite"></div>
           <div id="empty-state" class="empty-state" hidden>
@@ -95,6 +97,14 @@
         </div>
         <div class="dialog-footer"><button class="button button-plain discard-draft" type="button" id="discard-draft" hidden>清空草稿</button><button class="button button-plain" type="button" id="cancel-dialog">取消</button><button class="button button-primary" type="submit" id="submit-button">加入心愿单 ↗</button></div>
       </form>
+    </dialog>
+
+    <dialog id="image-export-dialog" class="image-export-dialog" aria-labelledby="image-export-title">
+      <div class="image-export-heading"><h2 id="image-export-title">导出心愿单图片</h2><button id="image-export-close" class="icon-button" type="button" aria-label="关闭">×</button></div>
+      <label class="field"><span>导出范围</span><select id="image-export-scope"><option value="all">当前筛选的心愿单</option></select></label>
+      <p id="image-export-count" class="image-export-help"></p>
+      <p class="image-export-help">心愿单和系列范围使用当前筛选与排序；“已选皮肤”包含你选中的所有皮肤，按选择顺序排列。封面样式跟随顶部开关。图片每行 5 格，自动增加行数；皮肤格仅显示图片，格子之间没有间距，最后一格只显示总数。</p>
+      <div class="image-export-actions"><button id="image-export-cancel" class="button button-plain" type="button">取消</button><button id="image-export-download" class="button button-primary" type="button">下载 PNG</button></div>
     </dialog>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

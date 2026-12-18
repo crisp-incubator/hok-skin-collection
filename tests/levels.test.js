@@ -18,4 +18,7 @@ test('level and tier filters combine, including missing levels and Tier 0', () =
   assert.deepEqual(skins.filter(skin => matchesLevelAndTier(skin, '史诗', '0')), [skins[0]]);
   assert.deepEqual(skins.filter(skin => matchesLevelAndTier(skin, '__missing__', '0')), [skins[2]]);
   assert.deepEqual(skins.filter(skin => matchesLevelAndTier(skin, '', '2')), [skins[1]]);
+  assert.deepEqual(skins.filter(skin => matchesLevelAndTier(skin, ['史诗', '__missing__'], ['0'])), [skins[0], skins[2]]);
+  assert.deepEqual(skins.filter(skin => matchesLevelAndTier(skin, ['史诗'], ['0', '2'])), [skins[0], skins[1]]);
+  assert.deepEqual(skins.filter(skin => matchesLevelAndTier(skin, [], [])), skins);
 });

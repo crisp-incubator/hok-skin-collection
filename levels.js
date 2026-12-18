@@ -15,8 +15,9 @@ export function availableLevels(skins) {
 }
 
 export function matchesLevelAndTier(skin, level, tier) {
-  const matchesLevel = level === '' || (level === '__missing__'
-    ? !String(skin.level || '').trim()
-    : skin.level === level);
-  return matchesLevel && (tier === '' || skin.tier === Number(tier));
+  const levels = Array.isArray(level) ? level : level === '' ? [] : [level];
+  const tiers = Array.isArray(tier) ? tier : tier === '' ? [] : [tier];
+  const skinLevel = String(skin.level || '').trim();
+  const matchesLevel = !levels.length || levels.some(value => value === '__missing__' ? !skinLevel : skinLevel === value);
+  return matchesLevel && (!tiers.length || tiers.some(value => skin.tier === Number(value)));
 }

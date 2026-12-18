@@ -5,7 +5,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import tempfile
 import server
-from server import extract_skin, validate_page_url
+from server import extract_skin, validate_page_url, validate_artwork_url
 
 
 class SkinParserTests(unittest.TestCase):
@@ -58,6 +58,15 @@ class SkinParserTests(unittest.TestCase):
     def test_rejects_non_official_url(self):
         with self.assertRaises(ValueError):
             validate_page_url("https://example.com/coming/v2/skins/141-5.shtml")
+
+    def test_artwork_proxy_accepts_only_official_image_hosts(self):
+        self.assertEqual(validate_artwork_url("https://game.gtimg.cn/cover.jpg"), "https://game.gtimg.cn/cover.jpg")
+        self.assertEqual(validate_artwork_url("https://game-1255653016.file.myqcloud.com/icon.png"),
+                         "https://game-1255653016.file.myqcloud.com/icon.png")
+        for url in ("http://game.gtimg.cn/cover.jpg", "https://example.com/cover.jpg",
+                    "https://game.gtimg.cn.evil.test/cover.jpg"):
+            with self.assertRaises(ValueError):
+                validate_artwork_url(url)
 
     def test_extracts_package_when_official_page_names_it(self):
         page = '''<html><head><title>涂山容容-公孙离 - 王者荣耀</title>

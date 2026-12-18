@@ -15,9 +15,10 @@ def build_site(skins):
     levels = (ROOT / "levels.js").read_text(encoding="utf-8")
     artwork = (ROOT / "cover-art.js").read_text(encoding="utf-8")
     shortcuts = (ROOT / "group-shortcuts.js").read_text(encoding="utf-8")
+    multi_filter = (ROOT / "multi-filter.js").read_text(encoding="utf-8")
     statistics = (ROOT / "statistics.js").read_text(encoding="utf-8")
     statistics = re.sub(r"^import .* from './grouping.js';\n", "", statistics, flags=re.MULTILINE)
-    script = re.sub(r"\bexport (?=(?:function|const)\b)", "", grouping + "\n" + levels + "\n" + artwork + "\n" + shortcuts + "\n" + statistics)
+    script = re.sub(r"\bexport (?=(?:function|const)\b)", "", grouping + "\n" + levels + "\n" + artwork + "\n" + shortcuts + "\n" + multi_filter + "\n" + statistics)
     script += "\n" + (ROOT / "static-viewer.js").read_text(encoding="utf-8")
     data = json.dumps({"skins": skins}, ensure_ascii=False, separators=(",", ":"))
     # User-entered text must not close the JSON script element.

@@ -1,53 +1,36 @@
-# 心愿皮肤册
+# HoK Skin Wishlist
 
-本地保存的王者荣耀（中国版）皮肤心愿单。粘贴官网皮肤详情页链接即可获取英雄、皮肤名称、皮肤品质、一个或多个所属系列及封面，然后设置自己的 Tier 0–5、拥有状态和备注。也支持手动填写。所属系列会从页面文字中尝试识别；如果页面没有明确写出，可自行填写或修改。
+A local-first skin wishlist for the China version of Honor of Kings. The runtime uses Python 3's standard library and browser JavaScript modules; it has no third-party runtime dependencies. `server.py` binds to `127.0.0.1` and serves the app, local state, metadata extraction, and image assets.
 
-## 运行
+## Architecture
 
-需要 Python 3。无需安装依赖。
+| Component | Responsibility |
+| --- | --- |
+| `server.py` | HTTP API, official-page parsing, constrained artwork proxy, atomic state writes |
+| `app.js` | Editable interface, filtering, selection, drafts, and export orchestration |
+| `computer-store.js` and `storage.js` | Local-file state transport, normalization, and browser preference migration |
+| `grouping.js`, `levels.js`, and `statistics.js` | Collection, hero, lane, level, and Tier calculations |
+| `image-export.js` | Single-image PNG generation |
+| `site_export.py`, `static-viewer.html`, and `static-viewer.js` | Read-only, single-file HTML export |
 
-```sh
-python3 server.py
-```
+## Persistence and data model
 
-打开 <http://localhost:5173>。可用 `python3 server.py 端口号` 指定端口。`npm run dev` 也可启动。
+`data/wishlist.json` stores a `revision`, a `skins` array, and unfinished `drafts`. The server writes through a temporary file and `os.replace`; revisions detect conflicting updates. Legacy skin and draft data in browser storage is migrated to this file. Browser storage retains only the sort and cover-mode preferences. Card selection is held in memory for the current page session.
 
-皮肤资料由本机运行的服务器从 `https://pvp.qq.com/coming/v2/skins/*.shtml` 抓取。抓取需要网络连接；皮肤站点若更改页面结构，自动识别可能需要更新。心愿单和草稿保存在本机项目目录的 `data/wishlist.json`。已有浏览器数据首次打开时会自动迁移到此文件。封面使用官网图片地址，需要联网显示。使用页面中的导出和导入功能备份或迁移数据。
+Each skin has an ID, hero and skin names, Tier 0–5, official level, ownership status, optional notes, source URL, lane assignments, and artwork URLs. `collections` supports multiple series memberships and optional nested subgroups. No hero catalog is bundled; hero names come from saved skins. A skin assigned to multiple lanes or collections appears in each relevant group.
 
-未提交的添加和编辑表单也会自动保存在本机文件。重新打开表单会恢复草稿；关闭有修改的表单前会提示确认。提交成功后草稿自动清除，也可在表单中手动清空草稿。
+## Metadata and assets
 
-导航中的“按系列浏览”页面会按“所属系列 / 联动”分组显示皮肤；未填写系列的皮肤列在“未分类”。在任一页面编辑系列后，分组会随之更新。
+`GET /api/skin` accepts only official `pvp.qq.com/coming/v2/skins/*.shtml` HTTPS pages. The parser extracts names, level, collection metadata, and separate background and portrait artwork URLs. Known exceptions are recorded in `server.py`.
 
-“按分路与英雄浏览”页面只展示心愿单中已有的英雄，不预置英雄名单。皮肤按对抗路、打野、中路、发育路、游走分组，在每条分路下按英雄分组并按 Tier 排序。同一英雄可属于多个分路；在任一皮肤的编辑表单中勾选分路后，会同步到这位英雄的其他已保存皮肤。现有数据的初始分路来自官网英雄资料，可自行调整。
+`GET /api/artwork` proxies images from the two supported official image hosts with an 8 MB response limit and no redirects. The same-origin response allows the browser to draw artwork into a PNG canvas.
 
-系列页面与分路、英雄合并页面顶部有“快速跳转”链接，可直接跳到对应分组。系列还列出战令赛季等子分组；分路和英雄各有快捷链接。项目较多时可在快捷区内查找名称。分享页也保留这些快捷链接。
+## Exports
 
-“统计”页面显示皮肤总数、想要和已拥有数量，并按 Tier、品质、分路、英雄和系列统计。多分路或多系列皮肤会分别计入每个所属组。图表中的分路、英雄和系列名称可跳转到对应分组。单文件分享页也包含统计页面。
+`GET /api/export-site` produces a read-only HTML snapshot with CSS, JavaScript, and skin data inlined. Artwork remains on its original online URLs. JSON backup export preserves the editable data.
 
-点击皮肤卡片上的系列标签会跳转到“按系列浏览”中对应系列的位置。
+PNG export uses five columns and as many rows as needed for the selected or filtered skins, followed by a count tile. Skin tiles contain only artwork, with no labels or spacing. The output is rendered at 3× scale (3,720 pixels wide). Large images are encoded row by row with `CompressionStream('deflate')` to avoid full-canvas height limits. Output size and generation time grow with the number of skins.
 
-系列可以包含一个可选子分组，例如“战令 → S43”。编辑皮肤时填写“所属系列 / 联动”和“系列子分组”，系列页面会在父系列下显示 S43、S44 等子分组。已有的“S43战令”写法也会按“战令 → S43”显示。
+## Tests
 
-一款皮肤可以同时属于多个系列。在表单中点击“添加一个系列”即可增加归属；例如巫礼祀神可同时列在“周年限定 → 十周年限定”和“三星堆博物馆”。系列页面会在两个位置显示同一款皮肤。
-
-官网页面明确写出“S44赛季战令”等信息时，URL 导入会自动填入“战令 → S44”。`0625-fxjal.shtml` 也有单独的 S44 对应规则，用于官网详情页未写明赛季的情况。
-
-如果官网页面未能识别皮肤品质，表单会显示可选品质。选项包含常见品质和当前心愿单中已经使用的等级，也可以自行输入。
-
-心愿单顶部可以按品质和 Tier 0–5 筛选。品质选项来自已保存的皮肤，也可以选“未填写”；两个筛选条件可与状态和搜索同时使用，标题旁显示当前结果数量。
-
-点击卡片上的英雄名称会跳转到“按分路与英雄浏览”中对应英雄的位置。皮肤品质显示在封面的右上角，Tier 显示在左上角。
-
-页面顶部的开关可在“背景封面”和“头像封面”之间切换。官网链接导入时会分别保存宽幅背景图与小头像；背景图是默认模式，头像模式会以原尺寸居中显示。现有心愿单的官网图片也已补充两种地址，封面显示选择保存在当前浏览器。单文件分享页同样可以切换封面。
-
-心愿单的排序选择（Tier、最近添加、名称）保存在当前浏览器，刷新页面后会保持上次选择。皮肤资料和草稿继续保存在本机 `data/wishlist.json`。
-
-点击“导出分享页面”会下载单个 HTML 文件，包含当时已保存的皮肤资料、页面样式和浏览功能。封面图片保留官网在线链接，不再嵌入文件，因此分享文件很小；直接打开或发给别人浏览时无需运行本机服务，但查看封面需要网络连接。它是只读快照，不含编辑、导入或保存功能。需要继续编辑或恢复数据时使用 JSON 备份。
-
-双击有官网链接的皮肤卡片会在新标签页打开原始皮肤页面。卡片上的“官网 ↗”链接也可用于打开该页面。
-
-## 测试
-
-```sh
-npm test
-```
+`npm test` runs the Node.js tests and Python `unittest` suite.

@@ -30,6 +30,8 @@ KNOWN_LEVELS = {
     # The page's 129.png badge says "龙年限定" but does not encode its quality.
     "/coming/v2/skins/0209-cljbcaql.shtml": "史诗",
 }
+ARTWORK_HOSTS = {"game.gtimg.cn", "game-1255653016.file.myqcloud.com"}
+MAX_ARTWORK_BYTES = 8_000_000
 
 
 def validate_page_url(value):
@@ -38,6 +40,15 @@ def validate_page_url(value):
             or parsed.port not in (None, 443)
             or not re.fullmatch(r"/coming/v2/skins/[a-zA-Z0-9_-]+\.shtml", parsed.path)):
         raise ValueError("请使用王者荣耀官网 pvp.qq.com 的皮肤详情页链接")
+    return value
+
+
+def validate_artwork_url(value):
+    parsed = urlparse(value)
+    if (parsed.scheme != "https" or parsed.hostname not in ARTWORK_HOSTS
+            or parsed.port not in (None, 443) or parsed.username or parsed.password
+            or not parsed.path.startswith("/") or parsed.fragment):
+        raise ValueError("封面图片地址不受支持")
     return value
 
 
@@ -257,6 +268,28 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(html)))
             self.end_headers()
             self.wfile.write(html)
+            return
+        if path == "/api/artwork":
+            try:
+                query = parse_qs(urlparse(self.path).query)
+                artwork_url = validate_artwork_url(query.get("url", [""])[0])
+                request = Request(artwork_url, headers={"User-Agent": "Mozilla/5.0", "Referer": "https://pvp.qq.com/"})
+                with build_opener(NoRedirect()).open(request, timeout=15) as response:
+                    content_type = response.headers.get_content_type()
+                    if content_type not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+                        raise ValueError("封面地址没有返回图片")
+                    data = response.read(MAX_ARTWORK_BYTES + 1)
+                    if len(data) > MAX_ARTWORK_BYTES:
+                        raise ValueError("封面图片过大")
+                self.send_response(200)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "private, max-age=3600")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                self.wfile.write(data)
+            except (ValueError, HTTPError, URLError, TimeoutError) as error:
+                self.send_json({"error": str(error)}, 400)
             return
         if path != "/api/skin":
             return super().do_GET()

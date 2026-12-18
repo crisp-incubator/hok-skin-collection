@@ -113,8 +113,8 @@ function renderGroupedSections(groups, container, nested = false) {
 
 function render() {
   const query = $('#search').value.trim().toLocaleLowerCase();
-  const level = $('#level-filter').value;
-  const tier = $('#tier-filter').value;
+  const level = getFilterValues($('#level-filter'));
+  const tier = getFilterValues($('#tier-filter'));
   const visible = skins.filter(skin =>
     (statusFilter === 'all' || skin.status === statusFilter) &&
     matchesLevelAndTier(skin, level, tier) &&
@@ -158,12 +158,10 @@ function showPage() {
   if (page !== 'wishlist') requestAnimationFrame(() => scrollToGroupTarget(location.hash.startsWith('#lanes/') ? 'lanes' : page));
 }
 
-const levelSelect = $('#level-filter');
-for (const [value, label] of [['__missing__', '未填写'], ...availableLevels(skins).map(level => [level, level])]) {
-  const option = element('option', '', label);
-  option.value = value;
-  levelSelect.append(option);
-}
+setupMultiFilter($('#level-filter'), render);
+setupMultiFilter($('#tier-filter'), render);
+setFilterOptions($('#level-filter'), [['__missing__', '未填写'], ...availableLevels(skins).map(level => [level, level])]);
+setFilterOptions($('#tier-filter'), Array.from({ length: 6 }, (_, tier) => [String(tier), `Tier ${tier}`]));
 const packages = groupSkinsByPackage(skins);
 const heroes = groupSkinsByHero(skins);
 const lanes = groupSkinsByLane(skins);
@@ -176,8 +174,6 @@ renderGroupShortcuts($('#lane-shortcuts'), lanes, 'lanes', scrollToGroupTarget, 
 renderGroupShortcuts($('#hero-shortcuts'), heroes, 'heroes', scrollToGroupTarget, false, '按英雄跳转');
 renderStatistics($('#statistics-content'), skins);
 $('#search').addEventListener('input', render);
-$('#level-filter').addEventListener('change', render);
-$('#tier-filter').addEventListener('change', render);
 $('#sort').addEventListener('change', render);
 $('#cover-mode').addEventListener('change', () => {
   render();

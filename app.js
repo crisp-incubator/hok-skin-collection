@@ -5,6 +5,8 @@ import { levelCandidates, availableLevels, matchesLevelAndTier } from './levels.
 import { artworkForSkin } from './cover-art.js';
 import { renderGroupShortcuts } from './group-shortcuts.js';
 import { renderStatistics } from './statistics.js';
+import { createWishlistImage, selectImageCandidates, selectedImageCandidates } from './image-export.js';
+import { getFilterValues, setFilterOptions, setupMultiFilter } from './multi-filter.js';
 
 const $ = (selector) => document.querySelector(selector);
 const coverMode = () => $('#cover-mode').checked ? 'portrait' : 'background';
@@ -21,6 +23,9 @@ let dialogVersion = 0;
 let draftTimer;
 let toastTimer;
 let groupedSkinsRendered = null;
+let visibleSkins = [];
+let imageExportScopes = new Map();
+const selectedSkinIds = new Set();
 
 const dialog = $('#skin-dialog');
 const form = $('#skin-form');
@@ -208,14 +213,39 @@ function sourceUrl(item) {
   } catch { return ''; }
 }
 
+function updateSelectionUI() {
+  for (const card of document.querySelectorAll('.skin-card[data-skin-id]')) {
+    const selected = selectedSkinIds.has(card.dataset.skinId);
+    card.classList.toggle('selected', selected);
+    card.querySelector('.skin-select-checkbox').checked = selected;
+  }
+  const count = selectedSkinIds.size;
+  $('#selection-count').textContent = `已选 ${count} 款`;
+  $('#selection-bar').hidden = count === 0;
+}
+
+function setSelectedSkin(id, selected) {
+  if (selected) selectedSkinIds.add(id);
+  else selectedSkinIds.delete(id);
+  updateSelectionUI();
+}
+
 function renderCard(item) {
   const card = element('article', 'skin-card');
+  card.dataset.skinId = item.id;
+  card.classList.toggle('selected', selectedSkinIds.has(item.id));
+  card.title = '单击选择皮肤';
+  card.addEventListener('click', event => {
+    if (event.target.closest('a, button, input, label') || event.detail > 1) return;
+    setSelectedSkin(item.id, !selectedSkinIds.has(item.id));
+  });
   const url = sourceUrl(item);
   if (url) {
     card.classList.add('has-source');
-    card.title = '双击打开皮肤官网页面';
+    card.title = '单击选择，双击打开皮肤官网页面';
     card.addEventListener('dblclick', event => {
-      if (event.target.closest('button, a')) return;
+      if (event.target.closest('button, a, input, label')) return;
+      setSelectedSkin(item.id, !selectedSkinIds.has(item.id));
       window.open(url, '_blank', 'noopener,noreferrer');
     });
   }
@@ -231,6 +261,12 @@ function renderCard(item) {
   const tag = element('span', `tier-tag tier-${item.tier}`, `TIER ${item.tier}`);
   cover.append(tag);
   if (item.level) cover.append(element('span', 'level-tag', item.level));
+  const select = element('input', 'skin-select-checkbox');
+  select.type = 'checkbox';
+  select.checked = selectedSkinIds.has(item.id);
+  select.setAttribute('aria-label', `选择 ${item.hero} · ${item.skin}`);
+  select.addEventListener('change', () => setSelectedSkin(item.id, select.checked));
+  cover.append(select);
   const body = element('div', 'skin-card-body');
   const eyebrow = element('div', 'card-eyebrow');
   const heroName = item.hero.trim().replace(/\s+/g, ' ');
@@ -287,20 +323,14 @@ function renderCard(item) {
 }
 
 function render() {
-  const levelFilter = $('#level-filter');
-  const selectedLevel = levelFilter.value;
-  const levels = availableLevels(skins);
-  const levelOptions = [['', '全部品质'], ['__missing__', '未填写'], ...levels.map(level => [level, level])];
-  levelFilter.replaceChildren(...levelOptions.map(([value, label]) => {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = label;
-    return option;
-  }));
-  levelFilter.value = levelOptions.some(([value]) => value === selectedLevel) ? selectedLevel : '';
+  const savedIds = new Set(skins.map(skin => skin.id));
+  for (const id of selectedSkinIds) if (!savedIds.has(id)) selectedSkinIds.delete(id);
+  if (groupedSkinsRendered !== skins) {
+    setFilterOptions($('#level-filter'), [['__missing__', '未填写'], ...availableLevels(skins).map(level => [level, level])]);
+  }
   const query = $('#search').value.trim().toLocaleLowerCase();
-  const level = levelFilter.value;
-  const tier = $('#tier-filter').value;
+  const level = getFilterValues($('#level-filter'));
+  const tier = getFilterValues($('#tier-filter'));
   const visible = skins.filter(s =>
     (filter === 'all' || s.status === filter) &&
     matchesLevelAndTier(s, level, tier) &&
@@ -309,6 +339,8 @@ function render() {
   $('#list-count').textContent = String(visible.length).padStart(2, '0');
   const sort = $('#sort').value;
   visible.sort((a, b) => sort === 'newest' ? b.createdAt - a.createdAt : sort === 'name' ? `${a.hero}${a.skin}`.localeCompare(`${b.hero}${b.skin}`, 'zh-CN') : a.tier - b.tier || b.createdAt - a.createdAt);
+  visibleSkins = visible;
+  if ($('#image-export-dialog').open) updateImageExportCount();
   const list = $('#list'); list.replaceChildren(...visible.map(renderCard));
   const empty = $('#empty-state'); empty.hidden = visible.length > 0;
   if (!visible.length) {
@@ -323,6 +355,7 @@ function render() {
     renderStatistics($('#statistics-content'), skins);
     groupedSkinsRendered = skins;
   }
+  updateSelectionUI();
 }
 
 function renderGroupedSections(groups, container, nested = false) {
@@ -433,8 +466,9 @@ $('#hero-name').addEventListener('change', () => {
   if (lanes.length) saveDraft();
 });
 $('#search').addEventListener('input', render);
-$('#level-filter').addEventListener('change', render);
-$('#tier-filter').addEventListener('change', render);
+setupMultiFilter($('#level-filter'), render);
+setupMultiFilter($('#tier-filter'), render);
+setFilterOptions($('#tier-filter'), Array.from({ length: 6 }, (_, tier) => [String(tier), `Tier ${tier}`]));
 $('#cover-mode').addEventListener('change', () => {
   try { writeCoverMode(coverMode()); }
   catch { toast('无法在此浏览器保存封面显示方式'); }
@@ -543,6 +577,69 @@ $('#export-site-button').addEventListener('click', async () => {
   } catch (reason) { toast(`导出失败：${reason.message}`); }
   finally { button.disabled = false; button.textContent = '导出分享页面 ↗'; }
 });
+function imageExportCandidates() {
+  if ($('#image-export-scope').value === 'selected') return selectedImageCandidates(skins, selectedSkinIds);
+  const members = imageExportScopes.get($('#image-export-scope').value);
+  return selectImageCandidates(visibleSkins, members);
+}
+
+function updateImageExportCount() {
+  const count = imageExportCandidates().length;
+  $('#image-export-count').textContent = `当前范围有 ${count} 款皮肤，图片会包含全部皮肤。`;
+  $('#image-export-download').disabled = count === 0;
+}
+
+$('#export-image-button').addEventListener('click', () => {
+  if (!ready) { toast('正在读取本机文件，请稍候'); return; }
+  const select = $('#image-export-scope');
+  select.replaceChildren(new Option('当前筛选的心愿单', 'all'));
+  imageExportScopes = new Map([['all', null]]);
+  if (selectedSkinIds.size) {
+    select.add(new Option(`已选皮肤（${selectedSkinIds.size} 款）`, 'selected'));
+    select.value = 'selected';
+  }
+  groupSkinsByPackage(skins).forEach((group, index) => {
+    const groupKey = `group-${index}`;
+    select.add(new Option(`系列：${group.name}`, groupKey));
+    imageExportScopes.set(groupKey, new Set(group.skins.map(skin => skin.id)));
+    group.subgroups.forEach((subgroup, subgroupIndex) => {
+      const subgroupKey = `${groupKey}-${subgroupIndex}`;
+      select.add(new Option(`　${group.name} · ${subgroup.name}`, subgroupKey));
+      imageExportScopes.set(subgroupKey, new Set(subgroup.skins.map(skin => skin.id)));
+    });
+  });
+  updateImageExportCount();
+  $('#image-export-dialog').showModal();
+});
+$('#image-export-scope').addEventListener('change', updateImageExportCount);
+$('#image-export-close').addEventListener('click', () => $('#image-export-dialog').close());
+$('#image-export-cancel').addEventListener('click', () => $('#image-export-dialog').close());
+$('#image-export-download').addEventListener('click', async () => {
+  const candidates = imageExportCandidates();
+  if (!candidates.length) return;
+  const select = $('#image-export-scope');
+  const title = select.value === 'all' ? '我的心愿单' : select.value === 'selected' ? '已选皮肤' : select.selectedOptions[0].textContent.trim().replace(/^系列：/, '');
+  const button = $('#image-export-download');
+  button.disabled = true;
+  button.textContent = '正在生成图片…';
+  try {
+    const result = await createWishlistImage(candidates, coverMode(), (done, total) => {
+      button.textContent = `正在生成图片 ${done}/${total}…`;
+    });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(result.blob);
+    link.download = `心愿皮肤册-${title.replace(/[\\/:*?"<>|]/g, '_')}-${new Date().toISOString().slice(0, 10)}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    $('#image-export-dialog').close();
+    toast(result.missingArtwork ? `图片已导出，${result.missingArtwork} 款封面无法加载` : '图片已导出');
+  } catch (reason) { toast(`导出失败：${reason.message}`); }
+  finally { button.textContent = '下载 PNG'; button.disabled = imageExportCandidates().length === 0; }
+});
+$('#clear-selection').addEventListener('click', () => {
+  selectedSkinIds.clear();
+  updateSelectionUI();
+});
 $('#import-button').addEventListener('click', () => $('#import-file').click());
 $('#import-file').addEventListener('change', async event => {
   const file = event.target.files[0]; if (!file) return;
@@ -573,8 +670,6 @@ async function initialize() {
     $('#heroes-empty p:not(.empty-kicker)').textContent = `${reason.message}。请确认通过 python3 server.py 启动应用，并刷新页面。`;
     $('#heroes-empty button').hidden = true;
     $('#heroes-empty').hidden = false;
-    $('#lanes-empty h2').textContent = '无法读取本机心愿单文件';
-    $('#lanes-empty').hidden = false;
     toast(`读取失败：${reason.message}`);
   }
 }

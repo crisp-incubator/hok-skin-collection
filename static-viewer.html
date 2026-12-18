@@ -21,8 +21,8 @@
           <div class="toolbar">
             <label class="search-field"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索英雄或皮肤名称" autocomplete="off"><span class="search-hint">搜索</span></label>
             <div class="filter-group" aria-label="筛选皮肤状态"><button class="filter active" type="button" data-filter="all" aria-pressed="true">全部</button><button class="filter" type="button" data-filter="wishlist" aria-pressed="false">想要</button><button class="filter" type="button" data-filter="owned" aria-pressed="false">已拥有</button></div>
-            <label class="select-wrap"><span class="sr-only">按皮肤品质筛选</span><select id="level-filter"><option value="">全部品质</option></select></label>
-            <label class="select-wrap"><span class="sr-only">按心动 Tier 筛选</span><select id="tier-filter"><option value="">全部 Tier</option><option value="0">Tier 0</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option><option value="5">Tier 5</option></select></label>
+            <details id="level-filter" class="multi-filter"><summary>全部品质</summary><div class="multi-filter-menu"></div></details>
+            <details id="tier-filter" class="multi-filter"><summary>全部 Tier</summary><div class="multi-filter-menu"></div></details>
             <label class="select-wrap"><span class="sr-only">排序方式</span><select id="sort"><option value="tier">按 Tier 排序</option><option value="newest">最近添加</option><option value="name">按名称排序</option></select></label>
           </div>
           <div id="list" class="skin-grid" aria-live="polite"></div>
