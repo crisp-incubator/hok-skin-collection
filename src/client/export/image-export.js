@@ -1,9 +1,27 @@
-import { artworkForSkin } from './cover-art.js';
+import { artworkForSkin } from '../domain/cover-art.js';
 
-export function imageExportPlan(candidates) {
+export function imageExportPlan(candidates, mode = 'background') {
   const items = candidates;
-  const rows = Math.ceil((items.length + 1) / 5);
-  return { items, total: candidates.length, rows, countIndex: rows * 5 - 1 };
+  const total = items.length;
+  const tileWidth = 248, tileHeight = mode === 'background' ? 140 : 248;
+  if (!total) return { items, total, columns: 0, rows: 0, scale: 3 };
+
+  // Balance the finished image around 4:3 while avoiding a mostly empty last row.
+  let columns = 1, bestScore = Infinity;
+  const maxColumns = Math.min(total, Math.floor(12_000 / tileWidth));
+  for (let candidate = 1; candidate <= maxColumns; candidate++) {
+    const rows = Math.ceil(total / candidate);
+    const aspect = candidate * tileWidth / (rows * tileHeight);
+    const emptyFraction = (candidate * rows - total) / (candidate * rows);
+    const score = Math.abs(Math.log(aspect / (4 / 3))) + emptyFraction * 0.35;
+    if (score < bestScore) { bestScore = score; columns = candidate; }
+  }
+  const rows = Math.ceil(total / columns);
+  const pixels = columns * rows * tileWidth * tileHeight;
+  const scale = [3, 2, 1].find(value =>
+    columns * tileWidth * value <= 12_000 && pixels * value * value <= 100_000_000
+  ) ?? 1;
+  return { items, total, columns, rows, scale };
 }
 
 export function selectImageCandidates(visibleSkins, memberIds) {
@@ -54,16 +72,6 @@ function drawSkin(ctx, image, x, y, width, height) {
   if (image && image.naturalWidth && image.naturalHeight) ctx.drawImage(image, x, y, width, height);
 }
 
-function drawCount(ctx, count, x, y, width, height) {
-  ctx.fillStyle = '#30283a';
-  ctx.fillRect(x, y, width, height);
-  ctx.fillStyle = '#f1d0a3';
-  ctx.textAlign = 'center';
-  ctx.font = '700 42px sans-serif';
-  ctx.fillText(String(count), x + width / 2, y + height / 2 + 15);
-  ctx.textAlign = 'left';
-}
-
 const pngCrcTable = Uint32Array.from({ length: 256 }, (_, index) => {
   let value = index;
   for (let bit = 0; bit < 8; bit++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
@@ -96,7 +104,7 @@ function pngHeader(width, height) {
 
 async function createLargeWishlistImage(plan, mode, tileWidth, tileHeight, outputScale, onProgress) {
   if (typeof CompressionStream !== 'function') throw new Error('当前浏览器不支持大图导出');
-  const width = 5 * tileWidth * outputScale;
+  const width = plan.columns * tileWidth * outputScale;
   const rowHeight = tileHeight * outputScale;
   const compressor = new CompressionStream('deflate');
   const writer = compressor.writable.getWriter();
@@ -120,16 +128,14 @@ async function createLargeWishlistImage(plan, mode, tileWidth, tileHeight, outpu
       ctx.scale(outputScale, outputScale);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      const first = row * 5;
-      const rowItems = plan.items.slice(first, first + 5);
+      const first = row * plan.columns;
+      const rowItems = plan.items.slice(first, first + plan.columns);
       const images = await loadArtworks(rowItems, mode);
       missingArtwork += images.filter(image => !image).length;
-      for (let column = 0; column < 5; column++) {
+      for (let column = 0; column < plan.columns; column++) {
         const index = first + column;
         const x = column * tileWidth;
         if (index < plan.items.length) drawSkin(ctx, images[column], x, 0, tileWidth, tileHeight);
-        else if (index === plan.countIndex) drawCount(ctx, plan.total, x, 0, tileWidth, tileHeight);
-        else { ctx.fillStyle = '#171924'; ctx.fillRect(x, 0, tileWidth, tileHeight); }
       }
       const pixels = ctx.getImageData(0, 0, width, rowHeight).data;
       const stride = width * 4 + 1;
@@ -138,7 +144,7 @@ async function createLargeWishlistImage(plan, mode, tileWidth, tileHeight, outpu
         scanlines.set(pixels.subarray(line * width * 4, (line + 1) * width * 4), line * stride + 1);
       }
       await writer.write(scanlines);
-      onProgress?.(Math.min(first + 5, plan.total), plan.total);
+      onProgress?.(Math.min(first + plan.columns, plan.total), plan.total);
     }
     await writer.close();
     await readTask;
@@ -152,11 +158,11 @@ async function createLargeWishlistImage(plan, mode, tileWidth, tileHeight, outpu
 }
 
 export async function createWishlistImage(candidates, mode, onProgress) {
-  const plan = imageExportPlan(candidates);
+  const plan = imageExportPlan(candidates, mode);
   if (!plan.total) throw new Error('当前条件下没有可导出的皮肤');
   const tileWidth = 248, tileHeight = mode === 'background' ? 140 : 248;
-  const columns = 5, rows = plan.rows;
-  const outputScale = 3;
+  const columns = plan.columns, rows = plan.rows;
+  const outputScale = plan.scale;
   if (plan.total > 19) return createLargeWishlistImage(plan, mode, tileWidth, tileHeight, outputScale, onProgress);
   const images = await loadArtworks(plan.items, mode);
   const canvas = document.createElement('canvas');
@@ -167,23 +173,11 @@ export async function createWishlistImage(candidates, mode, onProgress) {
   ctx.scale(outputScale, outputScale);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.fillStyle = '#0e101b';
-  ctx.fillRect(0, 0, columns * tileWidth, rows * tileHeight);
   plan.items.forEach((_, index) => {
     const x = index % columns * tileWidth;
     const y = Math.floor(index / columns) * tileHeight;
     drawSkin(ctx, images[index], x, y, tileWidth, tileHeight);
   });
-  for (let index = plan.items.length; index < plan.countIndex; index++) {
-    const x = index % columns * tileWidth;
-    const y = Math.floor(index / columns) * tileHeight;
-    ctx.fillStyle = '#171924';
-    ctx.fillRect(x, y, tileWidth, tileHeight);
-  }
-  const index = plan.countIndex;
-  const x = index % columns * tileWidth;
-  const y = Math.floor(index / columns) * tileHeight;
-  drawCount(ctx, plan.total, x, y, tileWidth, tileHeight);
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('图片生成失败');
   onProgress?.(plan.total, plan.total);

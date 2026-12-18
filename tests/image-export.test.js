@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateSync } from 'node:zlib';
-import { createWishlistImage, imageExportPlan, selectImageCandidates, selectedImageCandidates } from '../image-export.js';
+import { createWishlistImage, imageExportPlan, selectImageCandidates, selectedImageCandidates } from '../src/client/export/image-export.js';
 
-test('image export keeps every filtered skin and adds rows as needed', () => {
+test('image export keeps every filtered skin and adapts its grid to the artwork', () => {
   const visible = Array.from({ length: 30 }, (_, index) => ({ id: String(index) }));
   const members = new Set(visible.filter((_, index) => index % 2 === 0).map(item => item.id));
   const selected = selectImageCandidates(visible, members);
@@ -12,10 +12,14 @@ test('image export keeps every filtered skin and adds rows as needed', () => {
   const plan = imageExportPlan(visible);
   assert.deepEqual(plan.items.map(item => item.id), visible.map(item => item.id));
   assert.equal(plan.total, 30);
-  assert.equal(plan.rows, 7);
-  assert.equal(plan.countIndex, 34);
-  assert.equal(imageExportPlan(visible.slice(0, 7)).rows, 2);
-  assert.equal(imageExportPlan(visible.slice(0, 7)).countIndex, 9);
+  assert.equal(plan.columns, 5);
+  assert.equal(plan.rows, 6);
+  assert.deepEqual([imageExportPlan(visible.slice(0, 5)).columns, imageExportPlan(visible.slice(0, 5)).rows], [2, 3]);
+  assert.deepEqual([imageExportPlan(visible.slice(0, 20)).columns, imageExportPlan(visible.slice(0, 20)).rows], [4, 5]);
+  assert.deepEqual([imageExportPlan(visible.slice(0, 20), 'portrait').columns, imageExportPlan(visible.slice(0, 20), 'portrait').rows], [5, 4]);
+  const many = Array(254).fill({});
+  assert.equal(imageExportPlan(many).scale, 3);
+  assert.equal(imageExportPlan(many, 'portrait').scale, 2);
 });
 
 test('selected image export keeps selection order, including skins hidden by filters', () => {
@@ -24,7 +28,7 @@ test('selected image export keeps selection order, including skins hidden by fil
   assert.deepEqual(selectedImageCandidates(skins, selectedIds), [skins[2], skins[0]]);
 });
 
-test('PNG export renders at triple resolution with only the total as text', async () => {
+test('PNG export renders only artwork at triple resolution', async () => {
   const previousDocument = globalThis.document;
   const scales = [], labels = [];
   const context = {
@@ -36,10 +40,10 @@ test('PNG export renders at triple resolution with only the total as text', asyn
   globalThis.document = { createElement: () => canvas };
   try {
     await createWishlistImage([{ id: 'a', cover: '' }], 'background');
-    assert.equal(canvas.width, 3720);
+    assert.equal(canvas.width, 744);
     assert.equal(canvas.height, 420);
     assert.deepEqual(scales, [[3, 3]]);
-    assert.deepEqual(labels, ['1']);
+    assert.deepEqual(labels, []);
   } finally {
     if (previousDocument === undefined) delete globalThis.document;
     else globalThis.document = previousDocument;
@@ -63,7 +67,7 @@ test('large PNG export streams every row into one valid image', async () => {
     const { blob } = await createWishlistImage(skins, 'background', (done, total) => progress.push([done, total]));
     const bytes = Buffer.from(await blob.arrayBuffer());
     assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-    assert.equal(bytes.readUInt32BE(16), 3720);
+    assert.equal(bytes.readUInt32BE(16), 2976);
     assert.equal(bytes.readUInt32BE(20), 2100);
     const idat = [];
     for (let offset = 8; offset < bytes.length;) {
@@ -73,7 +77,7 @@ test('large PNG export streams every row into one valid image', async () => {
       offset += length + 12;
       if (type === 'IEND') break;
     }
-    assert.equal(inflateSync(Buffer.concat(idat)).length, (3720 * 4 + 1) * 2100);
+    assert.equal(inflateSync(Buffer.concat(idat)).length, (2976 * 4 + 1) * 2100);
     assert.deepEqual(progress.at(-1), [20, 20]);
   } finally {
     if (previousDocument === undefined) delete globalThis.document;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStatistics } from '../statistics.js';
+import { buildStatistics } from '../src/client/domain/statistics.js';
 
 test('statistics count each skin once overall and in each assigned lane and collection', () => {
   const stats = buildStatistics([

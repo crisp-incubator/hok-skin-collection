@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectionFields, collectionsForSkin, groupSkinsByPackage, groupSkinsByHero, groupSkinsByLane, normalizeLanes } from '../grouping.js';
+import { collectionFields, collectionsForSkin, groupSkinsByPackage, groupSkinsByHero, groupSkinsByLane, normalizeLanes } from '../src/client/domain/grouping.js';
 
 test('groups only saved heroes by each assigned lane and nests heroes', () => {
   const skins = [

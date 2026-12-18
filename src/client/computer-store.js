@@ -1,4 +1,4 @@
-import { DRAFT_PREFIX, STORAGE_KEY, readSkins } from './storage.js';
+import { DRAFT_PREFIX, STORAGE_KEY, readSkins } from './domain/storage.js';
 
 export class ComputerStore {
   constructor(fetcher = (...args) => globalThis.fetch(...args), legacyStorage = null) {

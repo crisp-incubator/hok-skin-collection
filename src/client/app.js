@@ -1,12 +1,12 @@
-import { importSkins, normalizeSkin, draftKey, readSortMode, writeSortMode, readCoverMode, writeCoverMode } from './storage.js';
+import { importSkins, normalizeSkin, draftKey, readSortMode, writeSortMode, readCoverMode, writeCoverMode } from './domain/storage.js';
 import { ComputerStore } from './computer-store.js';
-import { collectionsForSkin, groupSkinsByPackage, groupSkinsByHero, groupSkinsByLane, normalizeLanes } from './grouping.js';
-import { levelCandidates, availableLevels, matchesLevelAndTier } from './levels.js';
-import { artworkForSkin } from './cover-art.js';
-import { renderGroupShortcuts } from './group-shortcuts.js';
-import { renderStatistics } from './statistics.js';
-import { createWishlistImage, selectImageCandidates, selectedImageCandidates } from './image-export.js';
-import { getFilterValues, setFilterOptions, setupMultiFilter } from './multi-filter.js';
+import { collectionsForSkin, groupSkinsByPackage, groupSkinsByHero, groupSkinsByLane, normalizeLanes } from './domain/grouping.js';
+import { levelCandidates, availableLevels, matchesLevelAndTier } from './domain/levels.js';
+import { artworkForSkin } from './domain/cover-art.js';
+import { renderGroupShortcuts } from './ui/group-shortcuts.js';
+import { renderStatistics } from './domain/statistics.js';
+import { createWishlistImage, selectImageCandidates, selectedImageCandidates } from './export/image-export.js';
+import { getFilterValues, setFilterOptions, setupMultiFilter } from './ui/multi-filter.js';
 
 const $ = (selector) => document.querySelector(selector);
 const coverMode = () => $('#cover-mode').checked ? 'portrait' : 'background';
@@ -659,15 +659,15 @@ async function initialize() {
     showPage();
   } catch (reason) {
     $('#empty-title').textContent = '无法读取本机心愿单文件';
-    $('#empty-description').textContent = `${reason.message}。请确认通过 python3 server.py 启动应用，并刷新页面。`;
+    $('#empty-description').textContent = `${reason.message}。请确认本机服务已启动，并刷新页面。`;
     $('#empty-add').hidden = true;
     $('#empty-state').hidden = false;
     $('#packages-empty h2').textContent = '无法读取本机心愿单文件';
-    $('#packages-empty p:not(.empty-kicker)').textContent = `${reason.message}。请确认通过 python3 server.py 启动应用，并刷新页面。`;
+    $('#packages-empty p:not(.empty-kicker)').textContent = `${reason.message}。请确认本机服务已启动，并刷新页面。`;
     $('#packages-empty button').hidden = true;
     $('#packages-empty').hidden = false;
     $('#heroes-empty h2').textContent = '无法读取本机心愿单文件';
-    $('#heroes-empty p:not(.empty-kicker)').textContent = `${reason.message}。请确认通过 python3 server.py 启动应用，并刷新页面。`;
+    $('#heroes-empty p:not(.empty-kicker)').textContent = `${reason.message}。请确认本机服务已启动，并刷新页面。`;
     $('#heroes-empty button').hidden = true;
     $('#heroes-empty').hidden = false;
     toast(`读取失败：${reason.message}`);

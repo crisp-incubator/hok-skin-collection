@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ComputerStore } from '../computer-store.js';
-import { DRAFT_PREFIX, STORAGE_KEY } from '../storage.js';
+import { ComputerStore } from '../src/client/computer-store.js';
+import { DRAFT_PREFIX, STORAGE_KEY } from '../src/client/domain/storage.js';
 
 test('migrates browser entries and drafts into the computer file', async () => {
   const browser = new Map([

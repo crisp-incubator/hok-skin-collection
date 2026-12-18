@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSkin, importSkins, readSkins, writeSkins, readDraft, writeDraft, clearDraft, readSortMode, writeSortMode, readCoverMode, writeCoverMode, SORT_KEY, COVER_MODE_KEY, STORAGE_KEY } from '../storage.js';
-import { artworkForSkin } from '../cover-art.js';
+import { normalizeSkin, importSkins, readSkins, writeSkins, readDraft, writeDraft, clearDraft, readSortMode, writeSortMode, readCoverMode, writeCoverMode, SORT_KEY, COVER_MODE_KEY, STORAGE_KEY } from '../src/client/domain/storage.js';
+import { artworkForSkin } from '../src/client/domain/cover-art.js';
 
 test('stores a skin with separate official level, package and personal tier', () => {
   const skin = normalizeSkin({ hero: '貂蝉', skin: '仲夏夜之梦', tier: 0, level: '传说', package: '测试系列', cover: 'https://game.gtimg.cn/cover.jpg' });

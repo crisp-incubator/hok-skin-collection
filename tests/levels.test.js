@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { levelCandidates, availableLevels, matchesLevelAndTier } from '../levels.js';
+import { levelCandidates, availableLevels, matchesLevelAndTier } from '../src/client/domain/levels.js';
 
 test('offers common levels and labels already used in the wishlist', () => {
   const candidates = levelCandidates([{ level: '限定' }, { level: '限定' }, { level: '史诗' }, { level: '' }]);
